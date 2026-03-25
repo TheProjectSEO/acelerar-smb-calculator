@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMB Financial Health Calculator | Acelerar Technologies</title>
+<meta name="description" content="Free financial calculators for small businesses. Profit & Loss, Cash Flow, Break-Even, Tax Estimation and more. Powered by Acelerar Technologies.">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        navy: '#1a1a2e',
+        'navy-light': '#16213e',
+        'navy-lighter': '#0f3460',
+        electric: '#4361ee',
+        'electric-hover': '#3a56d4',
+        'electric-light': '#eef0fd',
+        accent: '#f72585',
+        success: '#06d6a0',
+        warning: '#ffd166',
+        danger: '#ef476f',
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+    }
+  }
+}
+</script>
+<style>
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .tab-btn.active { background: #4361ee; color: #fff; box-shadow: 0 4px 14px rgba(67,97,238,0.35); }
+  .tab-btn:not(.active):hover { background: #eef0fd; color: #4361ee; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .input-field { transition: border-color .2s, box-shadow .2s; }
+  .input-field:focus { border-color: #4361ee; box-shadow: 0 0 0 3px rgba(67,97,238,.15); }
+  .result-card { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+  .health-healthy { background: #06d6a0; }
+  .health-warning { background: #ffd166; }
+  .health-critical { background: #ef476f; }
+  .cta-banner { background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); }
+  canvas { max-height: 320px; }
+  @media(max-width:768px) {
+    .tab-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .tab-scroll::-webkit-scrollbar { display: none; }
+  }
+</style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="bg-navy text-white">
+  <div class="max-w-6xl mx-auto px-4 py-6 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-lg bg-electric flex items-center justify-center font-bold text-lg">A</div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold leading-tight">SMB Financial Health Calculator</h1>
+        <p class="text-sm text-gray-300">by <a href="https://acelerartech.com" target="_blank" class="underline hover:text-electric">Acelerar Technologies</a></p>
+      </div>
+    </div>
+    <a href="https://acelerartech.com/contact" target="_blank" class="hidden sm:inline-flex items-center gap-2 bg-electric hover:bg-electric-hover text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+      Get a Free Consultation
+    </a>
+  </div>
+</header>
+
+<!-- Tabs -->
+<nav class="bg-white border-b sticky top-0 z-30 shadow-sm">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="tab-scroll flex gap-2 py-3" id="tabBar">
+      <button class="tab-btn active whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="pnl">💰 Profit &amp; Loss</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="cashflow">📊 Cash Flow</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="aging">🧾 AR Aging</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="breakeven">💵 Break-Even</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="outsourcing">📈 Outsourcing Savings</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="workcap">🏦 Working Capital</button>
+      <button class="tab-btn whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium transition" data-tab="tax">📋 Tax Estimate</button>
+    </div>
+  </div>
+</nav>
+
+<main class="flex-1 max-w-6xl mx-auto w-full px-4 py-8">
+
+<!-- ==================== TAB 1: PROFIT & LOSS ==================== -->
+<section class="tab-content active" id="tab-pnl">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">💰 Profit &amp; Loss Calculator</h2>
+    <p class="text-gray-500 mt-1">Enter your monthly figures to see your profitability at a glance.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Monthly Revenue</label>
+        <div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span>
+        <input type="number" id="pnl-revenue" value="50000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Cost of Goods Sold (COGS)</label>
+        <div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span>
+        <input type="number" id="pnl-cogs" value="15000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div>
+      </div>
+      <hr class="my-2">
+      <p class="text-sm font-semibold text-gray-600 uppercase tracking-wide">Operating Expenses</p>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-xs font-medium mb-1">Payroll</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-payroll" value="15000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div><label class="block text-xs font-medium mb-1">Rent</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-rent" value="3000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div><label class="block text-xs font-medium mb-1">Utilities</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-utilities" value="500" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div><label class="block text-xs font-medium mb-1">Marketing</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-marketing" value="2000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div><label class="block text-xs font-medium mb-1">Software</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-software" value="800" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div><label class="block text-xs font-medium mb-1">Insurance</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-insurance" value="400" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+        <div class="col-span-2"><label class="block text-xs font-medium mb-1">Other Expenses</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="pnl-other" value="1000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      </div>
+      <button onclick="calcPnl()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Calculate P&amp;L</button>
+    </div>
+    <div>
+      <div id="pnl-results" class="space-y-4">
+        <div class="result-card rounded-xl p-6 text-white">
+          <div class="grid grid-cols-2 gap-4">
+            <div><p class="text-xs text-gray-300 uppercase">Gross Profit</p><p class="text-2xl font-bold" id="pnl-gross">$35,000</p></div>
+            <div><p class="text-xs text-gray-300 uppercase">Gross Margin</p><p class="text-2xl font-bold" id="pnl-gross-pct">70.0%</p></div>
+            <div><p class="text-xs text-gray-300 uppercase">Operating Expenses</p><p class="text-2xl font-bold" id="pnl-opex">$22,700</p></div>
+            <div><p class="text-xs text-gray-300 uppercase">Net Profit</p><p class="text-2xl font-bold" id="pnl-net">$12,300</p></div>
+            <div class="col-span-2"><p class="text-xs text-gray-300 uppercase">Net Profit Margin</p><p class="text-3xl font-bold text-success" id="pnl-net-pct">24.6%</p></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl border p-4"><canvas id="pnl-chart"></canvas></div>
+      </div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Need help managing your books?</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 2: CASH FLOW ==================== -->
+<section class="tab-content" id="tab-cashflow">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">📊 Cash Flow Forecaster</h2>
+    <p class="text-gray-500 mt-1">Project your cash position for the next 6 months.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <div><label class="block text-sm font-medium mb-1">Current Cash Balance</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="cf-cash" value="25000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Monthly Revenue</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="cf-revenue" value="50000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Monthly Expenses</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="cf-expenses" value="42000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Avg. Accounts Receivable Days</label><input type="number" id="cf-ar-days" value="30" class="input-field w-full border rounded-lg px-3 py-2 outline-none"></div>
+      <div><label class="block text-sm font-medium mb-1">Avg. Accounts Payable Days</label><input type="number" id="cf-ap-days" value="15" class="input-field w-full border rounded-lg px-3 py-2 outline-none"></div>
+      <button onclick="calcCashFlow()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Forecast Cash Flow</button>
+    </div>
+    <div>
+      <div id="cf-results" class="space-y-4">
+        <div class="result-card rounded-xl p-6 text-white">
+          <div class="grid grid-cols-2 gap-4">
+            <div><p class="text-xs text-gray-300 uppercase">Month 6 Cash Position</p><p class="text-2xl font-bold" id="cf-end-cash">—</p></div>
+            <div><p class="text-xs text-gray-300 uppercase">Cash Runway</p><p class="text-2xl font-bold" id="cf-runway">—</p></div>
+            <div class="col-span-2"><p class="text-xs text-gray-300 uppercase">Monthly Net Cash Flow</p><p class="text-2xl font-bold" id="cf-net">—</p></div>
+          </div>
+        </div>
+        <div id="cf-warnings" class="hidden bg-danger/10 border border-danger/30 rounded-xl p-4 text-danger text-sm font-medium"></div>
+        <div class="bg-white rounded-xl border p-4"><canvas id="cf-chart"></canvas></div>
+      </div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Let us handle your AP &amp; AR management</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 3: AR AGING ==================== -->
+<section class="tab-content" id="tab-aging">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">🧾 Invoice / AR Aging Calculator</h2>
+    <p class="text-gray-500 mt-1">See how much revenue is stuck in unpaid invoices and estimate bad debt risk.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <div><label class="block text-sm font-medium mb-1">Current (0–30 days)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="ar-0-30" value="20000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">31–60 days</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="ar-31-60" value="8000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">61–90 days</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="ar-61-90" value="3000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">90+ days</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="ar-90" value="2000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <button onclick="calcAging()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Analyze AR Aging</button>
+    </div>
+    <div>
+      <div class="result-card rounded-xl p-6 text-white mb-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-xs text-gray-300 uppercase">Total AR Outstanding</p><p class="text-2xl font-bold" id="ar-total">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Wtd Avg Days Outstanding</p><p class="text-2xl font-bold" id="ar-wado">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Estimated Bad Debt</p><p class="text-2xl font-bold text-warning" id="ar-bad-debt">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Collection Priority</p><p class="text-2xl font-bold" id="ar-priority">—</p></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border p-4 mb-4"><canvas id="ar-chart"></canvas></div>
+      <div id="ar-details" class="bg-white rounded-xl border p-4 text-sm space-y-2"></div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Acelerar's AR team can chase those invoices for you</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 4: BREAK-EVEN ==================== -->
+<section class="tab-content" id="tab-breakeven">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">💵 Break-Even Calculator</h2>
+    <p class="text-gray-500 mt-1">Find out exactly when your business starts making money.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <div><label class="block text-sm font-medium mb-1">Total Fixed Costs (monthly)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="be-fixed" value="20000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Variable Cost per Unit</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="be-var" value="25" step="0.01" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Selling Price per Unit</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="be-price" value="75" step="0.01" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div><label class="block text-sm font-medium mb-1">Current Monthly Sales (units) <span class="text-gray-400 font-normal">— optional</span></label><input type="number" id="be-current" value="500" class="input-field w-full border rounded-lg px-3 py-2 outline-none"></div>
+      <button onclick="calcBreakEven()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Calculate Break-Even</button>
+    </div>
+    <div>
+      <div class="result-card rounded-xl p-6 text-white mb-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-xs text-gray-300 uppercase">Break-Even Units</p><p class="text-2xl font-bold" id="be-units">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Break-Even Revenue</p><p class="text-2xl font-bold" id="be-revenue">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Contribution Margin</p><p class="text-2xl font-bold" id="be-cm">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Margin of Safety</p><p class="text-2xl font-bold" id="be-mos">—</p></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border p-4"><canvas id="be-chart"></canvas></div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Need accurate financial reporting? We've got you.</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 5: OUTSOURCING SAVINGS ==================== -->
+<section class="tab-content" id="tab-outsourcing">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">📈 Outsourcing Cost Savings Calculator</h2>
+    <p class="text-gray-500 mt-1">Compare the true cost of in-house accounting vs. outsourcing to Acelerar.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <p class="text-sm font-semibold text-gray-600 uppercase tracking-wide">In-House Costs (Annual)</p>
+      <div><label class="block text-xs font-medium mb-1">Accountant Salary</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-salary" value="65000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Office Space (annual)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-office" value="6000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Software Licenses (annual)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-software" value="3600" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Training (annual)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-training" value="2000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Management Overhead (annual)</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-mgmt" value="5000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <hr class="my-2">
+      <p class="text-sm font-semibold text-gray-600 uppercase tracking-wide">Outsourced Cost</p>
+      <div><label class="block text-xs font-medium mb-1">Monthly Retainer</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="os-retainer" value="2500" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <button onclick="calcOutsourcing()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Calculate Savings</button>
+    </div>
+    <div>
+      <div class="result-card rounded-xl p-6 text-white mb-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-xs text-gray-300 uppercase">In-House Annual Cost</p><p class="text-2xl font-bold" id="os-inhouse">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Outsourced Annual Cost</p><p class="text-2xl font-bold" id="os-outsourced">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Annual Savings</p><p class="text-3xl font-bold text-success" id="os-savings">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Savings %</p><p class="text-3xl font-bold text-success" id="os-roi">—</p></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border p-4"><canvas id="os-chart"></canvas></div>
+      <div class="bg-gradient-to-r from-electric to-purple-700 rounded-xl p-6 mt-4 text-white text-center">
+        <p class="text-lg font-bold mb-1">Ready to save <span id="os-cta-savings">thousands</span> a year?</p>
+        <p class="text-sm opacity-90 mb-3">Acelerar provides ISO-certified accounting services for SMBs across the US.</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block bg-white text-electric font-semibold px-6 py-2.5 rounded-lg hover:bg-gray-100 transition">Get Your Free Quote →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 6: WORKING CAPITAL ==================== -->
+<section class="tab-content" id="tab-workcap">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">🏦 Working Capital Calculator</h2>
+    <p class="text-gray-500 mt-1">Assess your business's short-term financial health.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <p class="text-sm font-semibold text-gray-600 uppercase tracking-wide">Current Assets</p>
+      <div><label class="block text-xs font-medium mb-1">Cash &amp; Equivalents</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-cash" value="30000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Accounts Receivable</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-ar" value="25000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Inventory</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-inventory" value="15000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <hr class="my-2">
+      <p class="text-sm font-semibold text-gray-600 uppercase tracking-wide">Current Liabilities</p>
+      <div><label class="block text-xs font-medium mb-1">Accounts Payable</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-ap" value="18000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Short-Term Debt</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-debt" value="5000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <div><label class="block text-xs font-medium mb-1">Accrued Expenses</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400 text-xs">$</span><input type="number" id="wc-accrued" value="3000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 text-sm outline-none"></div></div>
+      <button onclick="calcWorkCap()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Calculate Working Capital</button>
+    </div>
+    <div>
+      <div class="result-card rounded-xl p-6 text-white mb-4">
+        <div class="grid grid-cols-3 gap-4">
+          <div><p class="text-xs text-gray-300 uppercase">Working Capital</p><p class="text-2xl font-bold" id="wc-result">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Current Ratio</p><p class="text-2xl font-bold" id="wc-current-ratio">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Quick Ratio</p><p class="text-2xl font-bold" id="wc-quick-ratio">—</p></div>
+        </div>
+        <div class="mt-4" id="wc-health-bar">
+          <div class="flex items-center gap-3">
+            <div class="w-4 h-4 rounded-full" id="wc-dot"></div>
+            <p class="font-semibold" id="wc-health-text">—</p>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border p-4" id="wc-breakdown"></div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Keep your working capital healthy with Acelerar's help</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 7: TAX ESTIMATION ==================== -->
+<section class="tab-content" id="tab-tax">
+  <div class="mb-6">
+    <h2 class="text-2xl font-bold text-navy">📋 US Federal Tax Estimation</h2>
+    <p class="text-gray-500 mt-1">Get a rough estimate of your federal tax obligation.</p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-8">
+    <div class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1">Business Entity Type</label>
+        <select id="tax-entity" class="input-field w-full border rounded-lg px-3 py-2 outline-none bg-white">
+          <option value="sole">Sole Proprietorship</option>
+          <option value="llc">LLC (Single-Member)</option>
+          <option value="scorp">S-Corporation</option>
+          <option value="ccorp">C-Corporation</option>
+        </select>
+      </div>
+      <div><label class="block text-sm font-medium mb-1">Annual Taxable Income</label><div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="tax-income" value="120000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div></div>
+      <div id="tax-salary-row">
+        <label class="block text-sm font-medium mb-1">Reasonable Salary (S-Corp only)</label>
+        <div class="relative"><span class="absolute left-3 top-2.5 text-gray-400">$</span><input type="number" id="tax-salary" value="60000" class="input-field w-full border rounded-lg pl-7 pr-3 py-2 outline-none"></div>
+      </div>
+      <button onclick="calcTax()" class="w-full bg-electric hover:bg-electric-hover text-white font-semibold py-3 rounded-lg transition mt-2">Estimate Taxes</button>
+      <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-sm text-yellow-800">
+        ⚠️ <strong>Disclaimer:</strong> This is a simplified estimate for educational purposes only. Tax law is complex — please consult a licensed CPA or tax professional for accurate tax planning.
+      </div>
+    </div>
+    <div>
+      <div class="result-card rounded-xl p-6 text-white mb-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><p class="text-xs text-gray-300 uppercase">Estimated Federal Tax</p><p class="text-2xl font-bold" id="tax-federal">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Self-Employment Tax</p><p class="text-2xl font-bold" id="tax-se">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Total Tax Estimate</p><p class="text-3xl font-bold text-warning" id="tax-total">—</p></div>
+          <div><p class="text-xs text-gray-300 uppercase">Effective Rate</p><p class="text-2xl font-bold" id="tax-rate">—</p></div>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl border p-4" id="tax-breakdown"></div>
+      <div class="cta-banner rounded-xl p-5 mt-4 text-white text-center">
+        <p class="font-semibold">Acelerar helps you stay tax-ready year-round</p>
+        <a href="https://acelerartech.com/contact" target="_blank" class="inline-block mt-2 bg-white text-electric font-semibold px-5 py-2 rounded-lg hover:bg-gray-100 transition text-sm">Talk to Acelerar →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Footer -->
+<footer class="bg-navy text-gray-400 text-sm">
+  <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-2">
+    <p>Powered by <a href="https://acelerartech.com" target="_blank" class="text-white hover:text-electric font-medium">Acelerar Technologies</a> • ISO 27001 &amp; ISO 9001 Certified</p>
+    <p>Seattle, WA • <a href="https://acelerartech.com" target="_blank" class="text-white hover:text-electric">acelerartech.com</a></p>
+  </div>
+</footer>
+
+<script>
+// =========== HELPERS ===========
+const $ = id => document.getElementById(id);
+const v = id => parseFloat($(id).value) || 0;
+const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+const pct = n => (n * 100).toFixed(1) + '%';
+let charts = {};
+
+function destroyChart(key) { if (charts[key]) { charts[key].destroy(); delete charts[key]; } }
+
+// =========== TABS ===========
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    $('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Show/hide salary row for S-Corp
+$('tax-entity').addEventListener('change', () => {
+  $('tax-salary-row').style.display = $('tax-entity').value === 'scorp' ? 'block' : 'none';
+});
+$('tax-salary-row').style.display = 'none';
+
+// =========== 1. PROFIT & LOSS ===========
+function calcPnl() {
+  const revenue = v('pnl-revenue');
+  const cogs = v('pnl-cogs');
+  const expenses = {
+    Payroll: v('pnl-payroll'), Rent: v('pnl-rent'), Utilities: v('pnl-utilities'),
+    Marketing: v('pnl-marketing'), Software: v('pnl-software'), Insurance: v('pnl-insurance'), Other: v('pnl-other')
+  };
+  const opex = Object.values(expenses).reduce((a,b) => a+b, 0);
+  const gross = revenue - cogs;
+  const net = gross - opex;
+  $('pnl-gross').textContent = fmt(gross);
+  $('pnl-gross-pct').textContent = revenue ? pct(gross/revenue) : '0%';
+  $('pnl-opex').textContent = fmt(opex);
+  $('pnl-net').textContent = fmt(net);
+  $('pnl-net').className = 'text-2xl font-bold ' + (net >= 0 ? 'text-success' : 'text-danger');
+  $('pnl-net-pct').textContent = revenue ? pct(net/revenue) : '0%';
+  $('pnl-net-pct').className = 'text-3xl font-bold ' + (net >= 0 ? 'text-success' : 'text-danger');
+
+  destroyChart('pnl');
+  charts.pnl = new Chart($('pnl-chart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['COGS', ...Object.keys(expenses), 'Net Profit'],
+      datasets: [{ data: [cogs, ...Object.values(expenses), Math.max(net,0)],
+        backgroundColor: ['#ef476f','#4361ee','#3a0ca3','#7209b7','#f72585','#4cc9f0','#06d6a0','#ffd166','#06d6a0'],
+        borderWidth: 0 }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8 } } } }
+  });
+}
+
+// =========== 2. CASH FLOW ===========
+function calcCashFlow() {
+  const cash = v('cf-cash'), rev = v('cf-revenue'), exp = v('cf-expenses');
+  const arDays = v('cf-ar-days'), apDays = v('cf-ap-days');
+  const arDelay = arDays / 30;
+  const apDelay = apDays / 30;
+  const netMonthly = rev * (1 - arDelay/6) - exp * (1 - apDelay/6);
+  const positions = [cash];
+  const labels = ['Now'];
+  const warnings = [];
+  let runway = Infinity;
+  for (let i = 1; i <= 6; i++) {
+    const arFactor = i <= Math.ceil(arDelay) ? (rev * (1 - Math.min(arDelay,i)/i)) : rev;
+    const apFactor = i <= Math.ceil(apDelay) ? (exp * (1 - Math.min(apDelay,i)/i)) : exp;
+    const pos = positions[i-1] + arFactor - apFactor;
+    positions.push(pos);
+    labels.push('Month ' + i);
+    if (pos < 0 && warnings.length === 0) warnings.push('⚠️ Cash goes negative in Month ' + i);
+  }
+  if (exp > rev && (exp - rev) > 0) runway = Math.max(0, Math.floor(cash / (exp - rev)));
+  $('cf-end-cash').textContent = fmt(positions[6]);
+  $('cf-end-cash').className = 'text-2xl font-bold ' + (positions[6] >= 0 ? 'text-success' : 'text-danger');
+  $('cf-runway').textContent = runway === Infinity ? '∞ months' : runway + ' months';
+  $('cf-net').textContent = fmt(rev - exp) + '/mo';
+
+  const warnEl = $('cf-warnings');
+  if (warnings.length) { warnEl.classList.remove('hidden'); warnEl.innerHTML = warnings.join('<br>'); }
+  else { warnEl.classList.add('hidden'); }
+
+  destroyChart('cf');
+  charts.cf = new Chart($('cf-chart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Cash Position',
+        data: positions.map(Math.round),
+        backgroundColor: positions.map(p => p >= 0 ? '#06d6a0' : '#ef476f'),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } } }
+    }
+  });
+}
+
+// =========== 3. AR AGING ===========
+function calcAging() {
+  const buckets = [
+    { label: '0–30 days', val: v('ar-0-30'), mid: 15, badRate: 0.01 },
+    { label: '31–60 days', val: v('ar-31-60'), mid: 45, badRate: 0.05 },
+    { label: '61–90 days', val: v('ar-61-90'), mid: 75, badRate: 0.15 },
+    { label: '90+ days', val: v('ar-90'), mid: 120, badRate: 0.30 },
+  ];
+  const total = buckets.reduce((a,b) => a + b.val, 0);
+  const wado = total ? buckets.reduce((a,b) => a + b.val * b.mid, 0) / total : 0;
+  const badDebt = buckets.reduce((a,b) => a + b.val * b.badRate, 0);
+  let priority = 'Low';
+  if (wado > 60) priority = 'High'; else if (wado > 40) priority = 'Medium';
+
+  $('ar-total').textContent = fmt(total);
+  $('ar-wado').textContent = Math.round(wado) + ' days';
+  $('ar-bad-debt').textContent = fmt(badDebt);
+  $('ar-priority').textContent = priority;
+  $('ar-priority').className = 'text-2xl font-bold ' + (priority==='High'?'text-danger':priority==='Medium'?'text-warning':'text-success');
+
+  $('ar-details').innerHTML = buckets.map(b =>
+    `<div class="flex justify-between"><span>${b.label}</span><span class="font-medium">${fmt(b.val)} <span class="text-xs text-gray-400">(${(b.badRate*100)}% bad debt est.)</span></span></div>`
+  ).join('') + `<hr class="my-2"><div class="flex justify-between font-semibold"><span>Revenue "stuck" in AR</span><span class="text-electric">${fmt(total)}</span></div>`;
+
+  destroyChart('ar');
+  charts.ar = new Chart($('ar-chart'), {
+    type: 'bar',
+    data: {
+      labels: buckets.map(b => b.label),
+      datasets: [{ label: 'Outstanding', data: buckets.map(b => b.val), backgroundColor: ['#06d6a0','#ffd166','#f77f00','#ef476f'], borderRadius: 6 }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } } } }
+  });
+}
+
+// =========== 4. BREAK-EVEN ===========
+function calcBreakEven() {
+  const fixed = v('be-fixed'), vc = v('be-var'), price = v('be-price'), current = v('be-current');
+  const cm = price - vc;
+  if (cm <= 0) { $('be-units').textContent = 'N/A'; $('be-revenue').textContent = 'Price ≤ Cost'; return; }
+  const beUnits = Math.ceil(fixed / cm);
+  const beRev = beUnits * price;
+  const mos = current > 0 ? Math.max(0, ((current - beUnits) / current) * 100) : 0;
+
+  $('be-units').textContent = beUnits.toLocaleString();
+  $('be-revenue').textContent = fmt(beRev);
+  $('be-cm').textContent = fmt(cm) + '/unit';
+  $('be-mos').textContent = mos.toFixed(1) + '%';
+  $('be-mos').className = 'text-2xl font-bold ' + (mos > 20 ? 'text-success' : mos > 0 ? 'text-warning' : 'text-danger');
+
+  const maxUnits = Math.max(beUnits * 1.8, current * 1.3);
+  const step = Math.ceil(maxUnits / 10);
+  const points = [];
+  for (let u = 0; u <= maxUnits; u += step) points.push(u);
+
+  destroyChart('be');
+  charts.be = new Chart($('be-chart'), {
+    type: 'line',
+    data: {
+      labels: points,
+      datasets: [
+        { label: 'Revenue', data: points.map(u => u * price), borderColor: '#06d6a0', backgroundColor: 'transparent', tension: 0.1, pointRadius: 0 },
+        { label: 'Total Cost', data: points.map(u => fixed + u * vc), borderColor: '#ef476f', backgroundColor: 'transparent', tension: 0.1, pointRadius: 0 },
+        { label: 'Fixed Cost', data: points.map(() => fixed), borderColor: '#ffd166', borderDash: [6,4], backgroundColor: 'transparent', pointRadius: 0 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
+        annotation: {} },
+      scales: { y: { ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } }, x: { title: { display: true, text: 'Units' } } }
+    }
+  });
+}
+
+// =========== 5. OUTSOURCING ===========
+function calcOutsourcing() {
+  const salary = v('os-salary');
+  const benefits = salary * 0.3;
+  const office = v('os-office'), sw = v('os-software'), train = v('os-training'), mgmt = v('os-mgmt');
+  const inhouse = salary + benefits + office + sw + train + mgmt;
+  const outsourced = v('os-retainer') * 12;
+  const savings = inhouse - outsourced;
+  const savingsPct = inhouse > 0 ? (savings / inhouse * 100) : 0;
+
+  $('os-inhouse').textContent = fmt(inhouse);
+  $('os-outsourced').textContent = fmt(outsourced);
+  $('os-savings').textContent = fmt(savings);
+  $('os-savings').className = 'text-3xl font-bold ' + (savings > 0 ? 'text-success' : 'text-danger');
+  $('os-roi').textContent = savingsPct.toFixed(1) + '%';
+  $('os-cta-savings').textContent = fmt(savings);
+
+  destroyChart('os');
+  const breakdown = { Salary: salary, Benefits: benefits, 'Office Space': office, Software: sw, Training: train, 'Mgmt Overhead': mgmt };
+  charts.os = new Chart($('os-chart'), {
+    type: 'bar',
+    data: {
+      labels: ['In-House', 'Outsourced'],
+      datasets: [
+        ...Object.entries(breakdown).map(([k,val], i) => ({
+          label: k, data: [val, 0],
+          backgroundColor: ['#4361ee','#3a0ca3','#7209b7','#f72585','#4cc9f0','#ffd166'][i],
+        })),
+        { label: 'Retainer', data: [0, outsourced], backgroundColor: '#06d6a0' }
+      ]
+    },
+    options: {
+      responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8 } } },
+      scales: { x: { stacked: true }, y: { stacked: true, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } } }
+    }
+  });
+}
+
+// =========== 6. WORKING CAPITAL ===========
+function calcWorkCap() {
+  const ca = v('wc-cash') + v('wc-ar') + v('wc-inventory');
+  const cl = v('wc-ap') + v('wc-debt') + v('wc-accrued');
+  const wc = ca - cl;
+  const currentRatio = cl > 0 ? ca / cl : Infinity;
+  const quickAssets = v('wc-cash') + v('wc-ar');
+  const quickRatio = cl > 0 ? quickAssets / cl : Infinity;
+
+  $('wc-result').textContent = fmt(wc);
+  $('wc-result').className = 'text-2xl font-bold ' + (wc >= 0 ? 'text-success' : 'text-danger');
+  $('wc-current-ratio').textContent = currentRatio === Infinity ? '∞' : currentRatio.toFixed(2);
+  $('wc-quick-ratio').textContent = quickRatio === Infinity ? '∞' : quickRatio.toFixed(2);
+
+  let health, color;
+  if (currentRatio >= 1.5) { health = '✅ Healthy'; color = 'health-healthy'; }
+  else if (currentRatio >= 1.0) { health = '⚠️ Caution'; color = 'health-warning'; }
+  else { health = '🚨 Critical'; color = 'health-critical'; }
+  $('wc-dot').className = 'w-4 h-4 rounded-full ' + color;
+  $('wc-health-text').textContent = health;
+
+  $('wc-breakdown').innerHTML = `
+    <div class="space-y-2 text-sm">
+      <div class="flex justify-between"><span>Total Current Assets</span><span class="font-semibold text-success">${fmt(ca)}</span></div>
+      <div class="flex justify-between"><span>Total Current Liabilities</span><span class="font-semibold text-danger">${fmt(cl)}</span></div>
+      <hr>
+      <div class="flex justify-between font-bold"><span>Net Working Capital</span><span class="${wc>=0?'text-success':'text-danger'}">${fmt(wc)}</span></div>
+      <div class="mt-3 p-3 bg-gray-50 rounded-lg text-xs text-gray-600">
+        <p><strong>Current Ratio:</strong> ${currentRatio.toFixed(2)} ${currentRatio >= 2 ? '— Strong' : currentRatio >= 1.5 ? '— Good' : currentRatio >= 1 ? '— Tight' : '— Below 1 (liabilities exceed assets)'}</p>
+        <p class="mt-1"><strong>Quick Ratio:</strong> ${quickRatio.toFixed(2)} ${quickRatio >= 1 ? '— Can meet obligations without selling inventory' : '— May struggle without inventory liquidation'}</p>
+      </div>
+    </div>`;
+}
+
+// =========== 7. TAX ESTIMATION ===========
+function calcTax() {
+  const entity = $('tax-entity').value;
+  const income = v('tax-income');
+  const salary = v('tax-salary');
+
+  // 2024 brackets for individuals (simplified)
+  const indBrackets = [
+    [11600, 0.10], [47150-11600, 0.12], [100525-47150, 0.22],
+    [191950-100525, 0.24], [243725-191950, 0.32], [609350-243725, 0.35], [Infinity, 0.37]
+  ];
+
+  function fedTaxIndividual(taxable) {
+    let tax = 0, rem = taxable;
+    for (const [size, rate] of indBrackets) {
+      const chunk = Math.min(rem, size);
+      tax += chunk * rate;
+      rem -= chunk;
+      if (rem <= 0) break;
+    }
+    return tax;
+  }
+
+  let fedTax = 0, seTax = 0, taxableForFed = income, breakdown = '';
+
+  if (entity === 'ccorp') {
+    fedTax = income * 0.21;
+    seTax = 0;
+    breakdown = `<p>C-Corp flat rate: 21%</p><p>Federal tax: ${fmt(fedTax)}</p><p class="text-xs text-gray-500 mt-2">Note: Distributions to shareholders may face additional personal income tax (double taxation).</p>`;
+  } else if (entity === 'scorp') {
+    // S-Corp: salary subject to payroll tax, distribution passes through
+    const reasonableSalary = Math.min(salary, income);
+    const distribution = income - reasonableSalary;
+    const payrollTax = reasonableSalary * 0.153;
+    fedTax = fedTaxIndividual(income);
+    seTax = payrollTax;
+    breakdown = `<p>Salary: ${fmt(reasonableSalary)} → Payroll tax (15.3%): ${fmt(payrollTax)}</p><p>Distribution: ${fmt(distribution)} (no SE tax)</p><p>Federal income tax on ${fmt(income)}: ${fmt(fedTax)}</p>`;
+  } else {
+    // Sole prop / LLC — all income subject to SE tax
+    const seIncome = income * 0.9235;
+    seTax = Math.min(seIncome, 168600) * 0.153 + Math.max(0, seIncome - 168600) * 0.029;
+    const seDeduction = seTax / 2;
+    taxableForFed = income - seDeduction;
+    fedTax = fedTaxIndividual(Math.max(0, taxableForFed));
+    breakdown = `<p>Self-employment tax (15.3% on 92.35% of income): ${fmt(seTax)}</p><p>SE deduction (50%): ${fmt(seDeduction)}</p><p>Federal income tax on ${fmt(taxableForFed)}: ${fmt(fedTax)}</p>`;
+  }
+
+  const total = fedTax + seTax;
+  const effectiveRate = income > 0 ? total / income : 0;
+
+  $('tax-federal').textContent = fmt(fedTax);
+  $('tax-se').textContent = seTax > 0 ? fmt(seTax) : 'N/A';
+  $('tax-total').textContent = fmt(total);
+  $('tax-rate').textContent = pct(effectiveRate);
+  $('tax-breakdown').innerHTML = `<div class="text-sm space-y-1">${breakdown}</div>`;
+}
+
+// =========== INIT ===========
+calcPnl();
+</script>
+</body>
+</html>
